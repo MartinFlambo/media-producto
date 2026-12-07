@@ -71,6 +71,12 @@ Todo texto sobre el vídeo va con `scripts/texto.py` (no como objetos 3D de la e
 
 Criterio: una sola idea por plano, pocas palabras, al menos 1,5 s en pantalla, `tinta` clara sobre fondo oscuro y al revés. Comprobar que el rótulo señala una pieza visible en ese plano.
 
+## Entornos
+`scripts/entornos.py` pone el decorado, la luz y los apoyos alrededor del producto: `estudio_blanco`, `estudio_oscuro`, `marmol`, `madera`. Se llama después de modelar y antes de montar la cámara, con la escala real (`metros_por_unidad`); `--entorno` lo cambia sin tocar el script. Necesita `scripts/polyhaven.py` (pedir permiso antes de descargar). Devuelve el color de texto que mejor se lee.
+`marmol` y `madera` son de mesa: solo para productos de hasta 20 cm. Con uno mayor se cambia solo a `estudio_blanco` y lo avisa: un objeto grande sobre una mesa con atrezo de mesa parece de juguete.
+El atrezo no puede tapar el producto en ningún momento del vídeo, y tampoco se aparta: es la cámara la que se adapta. Al montarla, `planos.py` comprueba con rayos cada plano y, si pasaría por detrás del atrezo, prueba el recorrido más parecido que no lo haga (más alta, desviada o con un giro más corto) y lo dice en el registro (`PLANO … ajustado`). Al elegir el guion, pensar ya en esto: con atrezo, mejor giros parciales y travellings por delante que giros completos a ras de mesa.
+Reglas de integración y su porqué en `references/entornos.md`. Antes de producir, revisar una vista general sin desenfoque: apoyos, escala, bordes de mesa y luces que se vean.
+
 ## Formatos
 Con `--formato`, el mismo guion sale en 16:9, 9:16, 4:5 o 1:1: la cámara se reencuadra, los textos cambian de sitio y de zona segura. Solo con scripts que usan `planos.py`.
 - En los planos con texto, añadir `"deja": "arriba"` para que en cuadrado y vertical el producto no se pise.
@@ -87,7 +93,7 @@ Con `--formato`, el mismo guion sale en 16:9, 9:16, 4:5 o 1:1: la cámara se ree
 ## Cómo escribir el script del producto
 Un solo script, ordenado en bloques: geometría y cámara (pasada 1), materiales (pasada 2), luces, mundo y efectos (pasada 3). En cada pasada se añade su bloque sin rehacer los anteriores.
 ```
-blender -b --factory-startup -P <skill>/scripts/render.py -- productos/<nombre>/<nombre>.py <Escena> [--boceto|--previa] [--fotograma N] [--formato horizontal|vertical|retrato|cuadrado]
+blender -b --factory-startup -P <skill>/scripts/render.py -- productos/<nombre>/<nombre>.py <Escena> [--boceto|--previa] [--fotograma N] [--formato horizontal|vertical|retrato|cuadrado] [--entorno NOMBRE]
 ```
 Es reanudable: si se corta, repetir la orden. Si cambia el script, empieza de cero.
 
@@ -101,10 +107,12 @@ Si el usuario pide cambiar algo de una pasada anterior, hacerlo y volver a ense�
 | `scripts/render.py` | Render reanudable: boceto, vista previa, fotograma suelto y vídeo |
 | `scripts/planos.py` | Biblioteca de planos de cámara |
 | `scripts/texto.py` | Rótulos y zonas seguras |
+| `scripts/entornos.py` | Decorados, luz, apoyar y meter objetos |
 | `scripts/formato.py` | Tamaños de cada formato |
 | `scripts/post.py` | Grano, viñeteado y aberración (lo llama `render.py`) |
-| `scripts/polyhaven.py` | Descarga HDRI y texturas libres a `recursos/` |
+| `scripts/polyhaven.py` | Descarga HDRI, texturas y modelos libres a `recursos/` |
 | `assets/ficha-producto.md` | Ficha en blanco de cada producto |
+| `references/entornos.md` | Reglas de integración y esquemas de luz, con fuentes |
 | `references/montajes.md` | Montajes tipo, qué plano usar y reglas con sus fuentes |
 | `references/formatos.md` | Medidas para redes, web y tienda |
 | `references/tecnicas.md` | Técnicas de modelado, materiales, luz y cámara |

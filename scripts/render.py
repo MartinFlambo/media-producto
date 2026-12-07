@@ -8,6 +8,7 @@ Las salidas van a salidas/ en la raíz del proyecto (la carpeta que contiene pro
 Opciones:
   --boceto      modelo gris sin texturas ni luces, mitad de resolución (segundos)
   --fotograma N solo esa imagen, sin montar vídeo
+  --entorno E   estudio_blanco, estudio_oscuro, marmol o madera (scripts que usan entornos.py)
   --formato F   horizontal, vertical, retrato (4:5) o cuadrado (scripts que usan planos.py)
   --previa      mitad de resolución y pocas muestras
   --hasta N     para tras el fotograma N (no monta el vídeo)
@@ -22,6 +23,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import post
 import formato
+import entornos
 
 p = argparse.ArgumentParser(prog="render.py")
 p.add_argument("script")
@@ -32,6 +34,7 @@ p.add_argument("--fotograma", type=int)
 p.add_argument("--hasta", type=int)
 p.add_argument("--cpu", action="store_true")
 p.add_argument("--formato", choices=list(formato.FORMATOS))
+p.add_argument("--entorno", choices=list(entornos.ENTORNOS))
 a = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 ruta = os.path.abspath(a.script)
@@ -42,11 +45,14 @@ nombre = os.path.splitext(os.path.basename(ruta))[0]
 # la versión cambia si cambia cualquier script del producto o la biblioteca de planos
 huella = hashlib.sha1()
 fuentes = [ruta] + sorted(os.path.join(_dir, n) for n in os.listdir(_dir) if n.endswith(".py"))
-fuentes += [os.path.join(os.path.dirname(os.path.abspath(__file__)), n) for n in ("planos.py", "texto.py", "post.py", "formato.py")]
+fuentes += [os.path.join(os.path.dirname(os.path.abspath(__file__)), n) for n in ("planos.py", "texto.py", "post.py", "formato.py", "entornos.py")]
 for fuente in fuentes:
     with open(fuente, "rb") as f:
         huella.update(f.read())
 version = huella.hexdigest()[:8]
+if a.entorno:
+    version += "-" + a.entorno
+    entornos.elegido = a.entorno
 if a.formato:
     version += "-" + a.formato
     formato.elegido = a.formato
@@ -57,6 +63,7 @@ elif a.previa:
 carpeta = os.path.join(RAIZ, "salidas", nombre, version)
 os.makedirs(carpeta, exist_ok=True)
 
+os.environ["MEDIA_RAIZ"] = RAIZ
 runpy.run_path(ruta)
 sc = bpy.data.scenes[a.escena]
 if a.formato and not formato.aplicado:

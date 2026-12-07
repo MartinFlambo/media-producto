@@ -18,7 +18,8 @@ de ese color) o "barrido" (latigazo con desenfoque horizontal). Las transiciones
 "deja": "arriba" en un plano con texto: en cuadrado y vertical aparta el producto para que no se pisen.
 
 Opciones comunes: acimut (grados; 0 = de frente, + hacia la derecha), altura (grados sobre la horizontal),
-distancia (multiplicador del encuadre que encaja el producto), lente (mm), diafragma (más bajo, más desenfoque).
+distancia (multiplicador del encuadre que encaja el producto), lente (mm), diafragma (número f real, como en
+una cámara: f/2 desenfoca mucho, f/11 poco; se convierte con la escala del producto que fija entornos.py).
 """
 import math
 
@@ -76,7 +77,7 @@ def presentacion(s, t, o):
     d = s.encaje(lente) * o.get("distancia", 1.0) * _mezcla(1.35, 1.0, e)
     acimut = o.get("acimut", 0) + _mezcla(28, 10, e)
     pos = _orbita(s.centro, d, acimut, o.get("altura", 8))
-    return pos, s.centro, lente, o.get("diafragma", 0.2), None, 0, 0
+    return pos, s.centro, lente, o.get("diafragma", 8), None, 0, 0
 
 
 def heroe(s, t, o):
@@ -85,7 +86,7 @@ def heroe(s, t, o):
     mira = s.centro + Vector((0, 0, _mezcla(-0.12, 0.05, e) * s.alto))
     d = s.encaje(lente) * o.get("distancia", 1.05)
     pos = _orbita(mira, d, o.get("acimut", -18) + 10 * e, _mezcla(-4, 6, e))
-    return pos, mira, lente, o.get("diafragma", 0.25), None, 0, 0
+    return pos, mira, lente, o.get("diafragma", 11), None, 0, 0
 
 
 def macro(s, t, o):
@@ -94,7 +95,7 @@ def macro(s, t, o):
     mira = s.punto(o.get("punto", (0.0, 0.0, 0.6)))
     d = s.encaje(lente) * o.get("distancia", 0.34)
     pos = _orbita(mira, d, o.get("acimut", 20) + _mezcla(-9, 9, e), o.get("altura", 10))
-    return pos, mira, lente, o.get("diafragma", 0.12), None, 0, 0
+    return pos, mira, lente, o.get("diafragma", 5.6), None, 0, 0
 
 
 def giro(s, t, o):
@@ -102,7 +103,7 @@ def giro(s, t, o):
     e = _mezcla(t, _suave(t), 0.5); lente = o.get("lente", 85)
     d = s.encaje(lente) * o.get("distancia", 1.1)
     pos = _orbita(s.centro, d, o.get("acimut", 0) + o.get("grados", 360) * e, o.get("altura", 10))
-    return pos, s.centro, lente, o.get("diafragma", 0.3), None, 0, 0
+    return pos, s.centro, lente, o.get("diafragma", 11), None, 0, 0
 
 
 def cenital(s, t, o):
@@ -110,7 +111,7 @@ def cenital(s, t, o):
     e = _suave(t); lente = o.get("lente", 85)
     d = s.encaje(lente) * o.get("distancia", 1.15) * _mezcla(1.12, 1.0, e)
     pos = _orbita(s.centro, d, o.get("acimut", -20) + 30 * e, o.get("altura", 68))
-    return pos, s.centro, lente, o.get("diafragma", 0.3), None, 0, 0
+    return pos, s.centro, lente, o.get("diafragma", 11), None, 0, 0
 
 
 def foco(s, t, o):
@@ -120,7 +121,7 @@ def foco(s, t, o):
     mira = (a + b) / 2
     d = s.encaje(lente) * o.get("distancia", 0.6)
     pos = _orbita(mira, d, o.get("acimut", 35) + 3 * t, o.get("altura", 12))
-    return pos, mira, lente, o.get("diafragma", 0.07), _mezcla((pos - a).length, (pos - b).length, e), 0, 0
+    return pos, mira, lente, o.get("diafragma", 2.8), _mezcla((pos - a).length, (pos - b).length, e), 0, 0
 
 
 def cierre(s, t, o):
@@ -133,11 +134,11 @@ def cierre(s, t, o):
         alto_max = 0.30 if s.vertical else 0.43
         d = max(d, s.alto * lente / (s.sensor_y * alto_max))
         pos = _orbita(s.centro, d, o.get("acimut", 0) + _mezcla(-8, 2, e), o.get("altura", 8))
-        return pos, s.centro, lente, o.get("diafragma", 0.3), None, 0, (-0.09 if s.vertical else 0.04) * e
+        return pos, s.centro, lente, o.get("diafragma", 11), None, 0, (-0.09 if s.vertical else 0.04) * e
     pos = _orbita(s.centro, d, o.get("acimut", 0) + _mezcla(-8, 2, e), o.get("altura", 8))
     dx = {"derecha": 0.17, "izquierda": -0.17}.get(hueco, 0.0) * e
     dy = {"abajo": -0.14, "arriba": 0.14}.get(hueco, 0.0) * e
-    return pos, s.centro, lente, o.get("diafragma", 0.3), None, dx, dy
+    return pos, s.centro, lente, o.get("diafragma", 11), None, dx, dy
 
 
 def gancho(s, t, o):
@@ -146,7 +147,7 @@ def gancho(s, t, o):
     mira = s.punto(o.get("punto", (0.0, 0.0, 0.6))).lerp(s.centro, e)
     d = s.encaje(lente) * _mezcla(0.28, o.get("distancia", 1.05), e)
     pos = _orbita(mira, d, o.get("acimut", 0) + _mezcla(-55, 0, e), _mezcla(22, 8, e))
-    return pos, mira, lente, o.get("diafragma", 0.2), None, 0, 0
+    return pos, mira, lente, o.get("diafragma", 8), None, 0, 0
 
 
 def travelling(s, t, o):
@@ -156,7 +157,7 @@ def travelling(s, t, o):
     lado = o.get("sentido", 1) * _mezcla(-1, 1, e)
     mira = s.centro + Vector((lado * 0.16 * max(s.ancho, s.alto), 0, 0))
     pos = _orbita(s.centro, d, o.get("acimut", 0), o.get("altura", 6)) + Vector((lado * 0.5 * max(s.ancho, s.alto), 0, 0))
-    return pos, mira, lente, o.get("diafragma", 0.2), None, 0, 0
+    return pos, mira, lente, o.get("diafragma", 8), None, 0, 0
 
 
 def revelado(s, t, o):
@@ -165,7 +166,7 @@ def revelado(s, t, o):
     d = s.encaje(lente) * o.get("distancia", 1.0) * _mezcla(1.18, 1.0, e)
     pos = _orbita(s.centro, d, o.get("acimut", -12) + 12 * e, o.get("altura", 8))
     nitido = _suave(min(1.0, t / 0.75))
-    return pos, s.centro, lente, o.get("diafragma", 0.05), (pos - s.centro).length * _mezcla(0.45, 1.0, nitido), 0, 0
+    return pos, s.centro, lente, o.get("diafragma", 2), (pos - s.centro).length * _mezcla(0.45, 1.0, nitido), 0, 0
 
 
 def recorrido(s, t, o):
@@ -176,7 +177,7 @@ def recorrido(s, t, o):
     mira = puntos[i].lerp(puntos[i + 1], _suave(t * n - i))
     lente = o.get("lente", 105)
     pos = _orbita(mira, s.encaje(lente) * o.get("distancia", 0.42), o.get("acimut", 18) - 12 * t, o.get("altura", 14))
-    return pos, mira, lente, o.get("diafragma", 0.12), None, 0, 0
+    return pos, mira, lente, o.get("diafragma", 5.6), None, 0, 0
 
 
 PLANOS = {f.__name__: f for f in (presentacion, heroe, macro, giro, cenital, foco, cierre,
@@ -212,10 +213,64 @@ def _transiciones(escena, tramos, guion, fps):
         escena.keyframe_insert('["post_barrido"]', frame=f)
 
 
+def _visibilidad(escena):
+    class _Nada:
+        activo = False
+    if not escena.get("entorno"):
+        return _Nada()
+    import entornos
+    return entornos.Visibilidad(escena)
+
+
+def _reorientar(pos, mira, elevar, girar):
+    """gira la posición alrededor del punto al que mira: más alta (elevar) o hacia un lado (girar)"""
+    if not elevar and not girar:
+        return pos
+    v = pos - mira
+    r = v.length
+    az = math.atan2(v.x, -v.y) + math.radians(girar)
+    el = min(math.radians(80), math.asin(max(-1.0, min(1.0, v.z / r))) + math.radians(elevar))
+    return mira + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * r
+
+
+# alternativas que se prueban, en orden, si el atrezo tapa el producto: subir la cámara, desviarla, acortar el giro
+_AJUSTES = [(0, 0, 1.0), (10, 0, 1.0), (20, 0, 1.0), (0, 25, 1.0), (0, -25, 1.0), (12, 30, 1.0), (12, -30, 1.0),
+            (30, 0, 1.0), (0, 50, 1.0), (0, -50, 1.0), (20, 50, 1.0), (20, -50, 1.0),
+            (0, 0, 0.75), (12, 25, 0.75), (12, -25, 0.75), (0, 0, 0.5), (12, 40, 0.5), (12, -40, 0.5), (0, 90, 0.5),
+            (0, -90, 0.5), (0, 180, 0.5), (0, 0, 0.3), (0, 180, 0.3)]
+
+
+def _elegir_ajuste(s, plano, n, opciones, vis):
+    """el atrezo se queda donde está: se busca el recorrido de cámara más parecido al pedido que no lo atraviese"""
+    if not vis.activo:
+        return opciones, None
+    mejor = None
+    for elevar, girar, recorte in _AJUSTES:
+        o = dict(opciones)
+        if recorte != 1.0:
+            if "grados" not in o and plano is not giro:
+                continue
+            o["grados"] = o.get("grados", 360) * recorte
+        tapado = 0
+        for i in range(0, n, 3):
+            pos, mira, *_ = plano(s, i / (n - 1), o)
+            tapado = max(tapado, vis.tapado(_reorientar(pos, mira, elevar, girar)))
+            if tapado > 0.02:
+                break
+        if mejor is None or tapado < mejor[0]:
+            mejor = (tapado, o, (elevar, girar, recorte))
+        if tapado <= 0.02:
+            break
+    tapado, o, ajuste = mejor
+    o["_elevar"], o["_girar"] = ajuste[0], ajuste[1]
+    return o, (ajuste, tapado)
+
+
 def montar(escena, objetos, guion):
     """crea la cámara, hornea una clave por fotograma y devuelve [(plano, primer, último fotograma)]"""
     formato.aplicar(escena)
     s = Sujeto(escena, objetos)
+    vis = _visibilidad(escena)
     datos = bpy.data.cameras.new("cam_planos")
     camara = bpy.data.objects.new("Camara_planos", datos)
     escena.collection.objects.link(camara)
@@ -227,8 +282,20 @@ def montar(escena, objetos, guion):
         nombre, segundos, opciones = paso[0], paso[1], (paso[2] if len(paso) > 2 else {})
         plano = PLANOS[nombre]
         n = max(2, round(segundos * fps))
+        opciones, info = _elegir_ajuste(s, plano, n, opciones, vis)
+        if info and info[0] != (0, 0, 1.0):
+            (el, gi, rec), tap = info
+            print("PLANO %s ajustado para no pasar por detrás del atrezo: %s%s%s%s" % (
+                nombre, "cámara %+d° más alta " % el if el else "", "desviada %+d° " % gi if gi else "",
+                "giro al %d %% " % (rec * 100) if rec != 1.0 else "",
+                "(aún tapa un %d %%)" % (tap * 100) if tap > 0.02 else ""))
         for i in range(n):
             pos, mira, lente, diafragma, dist, dx, dy = plano(s, i / (n - 1), opciones)
+            pos = _reorientar(pos, mira, opciones.get("_elevar", 0), opciones.get("_girar", 0))
+            suelo = escena.get("suelo")
+            if suelo is not None and pos.z < suelo + 0.12 * s.alto:
+                # con mesa o suelo la cámara no puede pasar por debajo: se sube y sigue mirando al mismo punto
+                pos.z = suelo + 0.12 * s.alto
             if s.estrecho and opciones.get("deja") == "arriba":
                 # en cuadrado y vertical el texto va encima: producto más pequeño y más abajo
                 alto_max = 0.30 if s.vertical else 0.46
@@ -243,7 +310,9 @@ def montar(escena, objetos, guion):
             camara.rotation_euler = giro_.to_euler("XYZ", anterior) if anterior else giro_.to_euler("XYZ")
             anterior = camara.rotation_euler.copy()
             datos.lens, datos.shift_x, datos.shift_y = lente, dx, dy
-            datos.dof.aperture_fstop = diafragma
+            # diafragma en números f reales: Blender trata cada unidad como un metro, así que se convierte con la
+            # escala del producto. Así un objeto grande no sale con el desenfoque de una maqueta (efecto miniatura).
+            datos.dof.aperture_fstop = diafragma * escena.get("metros_por_unidad", 0.0233) * escena.get("escala_diafragma", 1.0)
             datos.dof.focus_distance = dist if dist else (mira - pos).length
             camara.keyframe_insert("location", frame=f + i)
             camara.keyframe_insert("rotation_euler", frame=f + i)

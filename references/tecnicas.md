@@ -26,7 +26,7 @@ Solo lo que sirve para cualquier producto. Lo propio de uno concreto va en `prod
 
 ## Luz y fondo
 - Principal, contras y relleno, con contraste cálido/frío para separar el producto.
-- HDRI y texturas de Poly Haven (CC0): `scripts/polyhaven.py` (quedan en `recursos/`, fuera de Git).
+- HDRI, texturas y modelos de Poly Haven (CC0): `scripts/polyhaven.py` (quedan en `recursos/`, fuera de Git). Para decorados completos, `scripts/entornos.py` y `references/entornos.md`.
 - A través de un material transparente debe verse el mismo fondo que ve la cámara.
 - EEVEE: una luz pegada por detrás de una pieza fina se filtra y deja manchas.
 - Reflejos que destellan en un giro: bajar el componente especular de esa luz.
