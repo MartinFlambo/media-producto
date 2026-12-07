@@ -36,8 +36,14 @@ ruta = os.path.abspath(a.script)
 _dir = os.path.dirname(ruta)
 RAIZ = os.path.dirname(os.path.dirname(_dir)) if os.path.basename(os.path.dirname(_dir)) == "productos" else _dir
 nombre = os.path.splitext(os.path.basename(ruta))[0]
-with open(ruta, "rb") as f:
-    version = hashlib.sha1(f.read()).hexdigest()[:8]
+# la versión cambia si cambia cualquier script del producto o la biblioteca de planos
+huella = hashlib.sha1()
+fuentes = [ruta] + sorted(os.path.join(_dir, n) for n in os.listdir(_dir) if n.endswith(".py"))
+fuentes.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "planos.py"))
+for fuente in fuentes:
+    with open(fuente, "rb") as f:
+        huella.update(f.read())
+version = huella.hexdigest()[:8]
 if a.boceto:
     version += "-boceto"
 elif a.previa:
@@ -112,8 +118,7 @@ for i, n in enumerate(pendientes, 1):
     parcial = os.path.join(carpeta, "parcial.png")
     sc.render.filepath = parcial
     bpy.ops.render.render(write_still=True, scene=sc.name)
-    if not a.boceto:
-        post.aplicar(parcial, sc, n)
+    post.aplicar(parcial, sc, n, solo_montaje=a.boceto)
     os.replace(parcial, png(n))
     media = (time.time() - inicio) / i
     quedan = media * (len(pendientes) - i) / 60

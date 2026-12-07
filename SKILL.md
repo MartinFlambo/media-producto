@@ -38,6 +38,27 @@ Se aprueba: el aspecto final.
 ### 6. Producción y entrega
 Render final sin opciones. Antes de lanzarlo, decir cuánto tardará (s/fotograma × fotogramas). Entregar en `salidas/` las piezas de la ficha, decir qué no se ha revisado y anotar lo aprendido: en `references/tecnicas.md` solo lo que sirva para cualquier producto, formulado en general; lo propio de este producto, en su `ficha.md`.
 
+## Planos
+`scripts/planos.py` monta la cámara a partir de un guion; las distancias salen del tamaño del producto. Usarlo por defecto. En el encargo, proponer un montaje de `references/montajes.md` según el uso y el producto, ajustarlo y anotarlo en la ficha para aprobarlo.
+
+| Plano | Para qué |
+|---|---|
+| `presentacion` | Abrir: acercamiento lento |
+| `macro` | Un detalle (`punto`) |
+| `foco` | Pasar la atención de un punto a otro (`desde`, `hasta`) |
+| `giro` | Enseñar el volumen (`grados`) |
+| `cenital` | Forma vista desde arriba |
+| `heroe` | Contrapicado que engrandece |
+| `cierre` | Dejar hueco para el texto (`hueco`: derecha, izquierda, arriba, abajo) |
+| `gancho` | Primer segundo en redes |
+| `travelling` | Pasar por delante (`sentido`) |
+| `revelado` | Aparecer desde el desenfoque o la sombra |
+| `recorrido` | Ir de un detalle a otro (`puntos`) |
+
+Transiciones con `"entrada"`: `corte`, `barrido`, `negro`, `blanco`.
+
+Duración orientativa: 1,5-2,5 s por plano; 4 a 6 planos en 10-12 s. Con planos cercanos, revisar que no aparezcan reflejos de luces o huecos de decorado que antes no se veían. El guion va en un script del producto (`import planos`), como indica la cabecera de `scripts/planos.py`.
+
 ## Renders sin sustos
 - Probar cada cambio con fotogramas sueltos; el vídeo completo solo cuando gusten.
 - Un único render a la vez: dos a la vez pueden colgar el equipo. Antes de uno largo, avisar para que el usuario guarde su trabajo.
@@ -60,9 +81,11 @@ Si el usuario pide cambiar algo de una pasada anterior, hacerlo y volver a ense�
 | Archivo | Para qué |
 |---|---|
 | `scripts/render.py` | Render reanudable: boceto, vista previa, fotograma suelto y vídeo |
+| `scripts/planos.py` | Biblioteca de planos de cámara |
 | `scripts/post.py` | Grano, viñeteado y aberración (lo llama `render.py`) |
 | `scripts/polyhaven.py` | Descarga HDRI y texturas libres a `recursos/` |
 | `assets/ficha-producto.md` | Ficha en blanco de cada producto |
+| `references/montajes.md` | Montajes tipo, qué plano usar y reglas con sus fuentes |
 | `references/formatos.md` | Medidas para redes, web y tienda |
 | `references/tecnicas.md` | Técnicas de modelado, materiales, luz y cámara |
 

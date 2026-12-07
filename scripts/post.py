@@ -1,4 +1,4 @@
-"""Acabado de cámara sobre un fotograma ya renderizado: aberración cromática, viñeteado y grano.
+"""Acabado de cámara sobre un fotograma ya renderizado: aberración, viñeteado, grano y transiciones.
 
 Cada producto lo activa con propiedades de la escena: post_grano, post_vineta, post_aberracion
 (se pueden animar). Sin ellas no hace nada.
@@ -18,11 +18,14 @@ def _escalar(canal, k):
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
-def aplicar(ruta, escena, fotograma):
-    grano = escena.get("post_grano", 0.0)
-    vineta = escena.get("post_vineta", 0.0)
-    aberracion = escena.get("post_aberracion", 0.0)
-    if not (grano or vineta or aberracion):
+def aplicar(ruta, escena, fotograma, solo_montaje=False):
+    """solo_montaje: aplica únicamente las transiciones (para el boceto)"""
+    grano = 0.0 if solo_montaje else escena.get("post_grano", 0.0)
+    vineta = 0.0 if solo_montaje else escena.get("post_vineta", 0.0)
+    aberracion = 0.0 if solo_montaje else escena.get("post_aberracion", 0.0)
+    fundido = escena.get("post_fundido", 0.0)
+    barrido = escena.get("post_barrido", 0.0)
+    if not (grano or vineta or aberracion or fundido or barrido):
         return
     img = bpy.data.images.load(ruta, check_existing=False)
     w, h = img.size
@@ -43,6 +46,15 @@ def aplicar(ruta, escena, fotograma):
         ruido = (ruido + np.roll(ruido, 1, 0) + np.roll(ruido, 1, 1)) / 1.73      # grano algo grueso
         luz = rgb.mean(axis=2)
         rgb += (ruido * grano * (1 - luz * 0.8))[..., None]                       # menos grano en las luces
+    if barrido:
+        r = max(1, int(w * 0.09 * barrido))
+        suma = np.cumsum(np.pad(rgb, ((0, 0), (r + 1, r), (0, 0)), mode="edge"), axis=1, dtype=np.float64)
+        rgb[...] = (suma[:, 2 * r + 1:] - suma[:, :-2 * r - 1]) / (2 * r + 1)
+    if fundido:
+        v = min(1.0, abs(fundido))
+        rgb *= 1 - v
+        if fundido > 0:
+            rgb += v
     np.clip(rgb, 0, 1, out=rgb)
     img.pixels.foreach_set(px.ravel())
     img.filepath_raw = ruta
