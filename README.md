@@ -17,3 +17,6 @@ Después pide, por ejemplo: «quiero un reel vertical de una botella».
 ## Requisitos
 - Blender 5.x (probada con 5.3 en Linux).
 - Opcional: el MCP de Blender para diseñar y revisar en vivo.
+
+## Licencia
+[MIT](LICENSE).
