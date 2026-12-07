@@ -2,7 +2,7 @@
 
 python3 <skill>/scripts/polyhaven.py [raíz del proyecto] [grupo ...]
 
-Grupos: los entornos de entornos.py (estudio_blanco, estudio_oscuro, marmol, madera) o "todo".
+Grupos: los entornos de entornos.py (estudio_blanco, estudio_oscuro, marmol, madera, galeria, salon) o "todo".
 Sin grupo, descarga todos los entornos. Lo ya descargado no se vuelve a bajar.
 """
 import json, os, sys, urllib.request
@@ -14,6 +14,10 @@ GRUPOS = {
                "modelos": ["ceramic_vase_02", "potted_plant_04"]},
     "madera": {"hdri": ["photo_studio_loft_hall"], "texturas": ["wood_table_001"],
                "modelos": ["book_encyclopedia_set_01", "potted_plant_04", "lemon"]},
+    "galeria": {"hdri": ["kloofendal_48d_partly_cloudy_puresky"], "texturas": ["smooth_concrete_floor", "white_plaster_02"],
+                "modelos": ["potted_plant_02", "ceramic_vase_02"]},
+    "salon": {"hdri": ["kloofendal_48d_partly_cloudy_puresky"], "texturas": ["herringbone_parquet", "white_plaster_02"],
+              "modelos": ["potted_plant_02", "wooden_display_shelves_01"]},
     "taller": {"hdri": ["autoshop_01"], "texturas": ["concrete_floor_worn_001", "metal_plate", "rubber_tiles"]},
 }
 

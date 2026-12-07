@@ -53,6 +53,12 @@ class Sujeto:
         self.estrecho = formato.estrecho(escena)
         self.vertical = r.resolution_y > r.resolution_x * 1.5
 
+    k_lente = 1.0
+
+    def lente(self, opciones, por_defecto):
+        """objetivo del plano; en una habitación se acorta para que la cámara quepa dentro (como en interiores)"""
+        return opciones.get("lente", por_defecto * self.k_lente)
+
     def punto(self, rel):
         x, y, z = rel
         return Vector((self.centro.x + x * self.ancho, self.mini.y + y * self.fondo, self.mini.z + z * self.alto))
@@ -73,7 +79,7 @@ def _orbita(mira, distancia, acimut, altura):
 
 def presentacion(s, t, o):
     """acercamiento lento, ligeramente desde un lado"""
-    e = _suave(t); lente = o.get("lente", 85)
+    e = _suave(t); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 1.0) * _mezcla(1.35, 1.0, e)
     acimut = o.get("acimut", 0) + _mezcla(28, 10, e)
     pos = _orbita(s.centro, d, acimut, o.get("altura", 8))
@@ -82,7 +88,7 @@ def presentacion(s, t, o):
 
 def heroe(s, t, o):
     """contrapicado que sube: engrandece el producto"""
-    e = _suave(t); lente = o.get("lente", 70)
+    e = _suave(t); lente = s.lente(o, 70)
     mira = s.centro + Vector((0, 0, _mezcla(-0.12, 0.05, e) * s.alto))
     d = s.encaje(lente) * o.get("distancia", 1.05)
     pos = _orbita(mira, d, o.get("acimut", -18) + 10 * e, _mezcla(-4, 6, e))
@@ -91,7 +97,7 @@ def heroe(s, t, o):
 
 def macro(s, t, o):
     """detalle muy cerca con deslizamiento lateral y poco foco"""
-    e = _suave(t); lente = o.get("lente", 120)
+    e = _suave(t); lente = s.lente(o, 120)
     mira = s.punto(o.get("punto", (0.0, 0.0, 0.6)))
     d = s.encaje(lente) * o.get("distancia", 0.34)
     pos = _orbita(mira, d, o.get("acimut", 20) + _mezcla(-9, 9, e), o.get("altura", 10))
@@ -100,7 +106,7 @@ def macro(s, t, o):
 
 def giro(s, t, o):
     """órbita completa (o parcial) a velocidad constante con arranque y frenada suaves"""
-    e = _mezcla(t, _suave(t), 0.5); lente = o.get("lente", 85)
+    e = _mezcla(t, _suave(t), 0.5); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 1.1)
     pos = _orbita(s.centro, d, o.get("acimut", 0) + o.get("grados", 360) * e, o.get("altura", 10))
     return pos, s.centro, lente, o.get("diafragma", 11), None, 0, 0
@@ -108,7 +114,7 @@ def giro(s, t, o):
 
 def cenital(s, t, o):
     """vista casi desde arriba que gira despacio"""
-    e = _suave(t); lente = o.get("lente", 85)
+    e = _suave(t); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 1.15) * _mezcla(1.12, 1.0, e)
     pos = _orbita(s.centro, d, o.get("acimut", -20) + 30 * e, o.get("altura", 68))
     return pos, s.centro, lente, o.get("diafragma", 11), None, 0, 0
@@ -116,7 +122,7 @@ def cenital(s, t, o):
 
 def foco(s, t, o):
     """cámara casi quieta; el foco pasa de un punto a otro"""
-    e = _suave(min(1.0, max(0.0, (t - 0.25) / 0.5))); lente = o.get("lente", 105)
+    e = _suave(min(1.0, max(0.0, (t - 0.25) / 0.5))); lente = s.lente(o, 105)
     a, b = s.punto(o.get("desde", (-0.3, 0.0, 0.15))), s.punto(o.get("hasta", (0.15, 0.3, 0.85)))
     mira = (a + b) / 2
     d = s.encaje(lente) * o.get("distancia", 0.6)
@@ -126,7 +132,7 @@ def foco(s, t, o):
 
 def cierre(s, t, o):
     """se aleja y deja el producto a un lado para el texto (hueco: derecha, izquierda, arriba o abajo)"""
-    e = _suave(min(1.0, t / 0.7)); lente = o.get("lente", 85)
+    e = _suave(min(1.0, t / 0.7)); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 1.3) * _mezcla(0.9, 1.0, e)
     hueco = o.get("hueco", "derecha")
     if s.estrecho and hueco in ("derecha", "izquierda"):
@@ -143,7 +149,7 @@ def cierre(s, t, o):
 
 def gancho(s, t, o):
     """arranque rápido: nace en un detalle y salta hacia atrás frenando; para el primer segundo"""
-    e = 1 - (1 - t) ** 2.5; lente = o.get("lente", 70)
+    e = 1 - (1 - t) ** 2.5; lente = s.lente(o, 70)
     mira = s.punto(o.get("punto", (0.0, 0.0, 0.6))).lerp(s.centro, e)
     d = s.encaje(lente) * _mezcla(0.28, o.get("distancia", 1.05), e)
     pos = _orbita(mira, d, o.get("acimut", 0) + _mezcla(-55, 0, e), _mezcla(22, 8, e))
@@ -152,7 +158,7 @@ def gancho(s, t, o):
 
 def travelling(s, t, o):
     """la cámara pasa por delante del producto de un lado a otro"""
-    e = _mezcla(t, _suave(t), 0.4); lente = o.get("lente", 85)
+    e = _mezcla(t, _suave(t), 0.4); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 0.95)
     lado = o.get("sentido", 1) * _mezcla(-1, 1, e)
     mira = s.centro + Vector((lado * 0.16 * max(s.ancho, s.alto), 0, 0))
@@ -162,7 +168,7 @@ def travelling(s, t, o):
 
 def revelado(s, t, o):
     """sale del desenfoque mientras se acerca; combinar con "entrada": "negro" para salir de la sombra"""
-    e = _suave(t); lente = o.get("lente", 85)
+    e = _suave(t); lente = s.lente(o, 85)
     d = s.encaje(lente) * o.get("distancia", 1.0) * _mezcla(1.18, 1.0, e)
     pos = _orbita(s.centro, d, o.get("acimut", -12) + 12 * e, o.get("altura", 8))
     nitido = _suave(min(1.0, t / 0.75))
@@ -175,7 +181,7 @@ def recorrido(s, t, o):
     n = len(puntos) - 1
     i = min(n - 1, int(t * n))
     mira = puntos[i].lerp(puntos[i + 1], _suave(t * n - i))
-    lente = o.get("lente", 105)
+    lente = s.lente(o, 105)
     pos = _orbita(mira, s.encaje(lente) * o.get("distancia", 0.42), o.get("acimut", 18) - 12 * t, o.get("altura", 14))
     return pos, mira, lente, o.get("diafragma", 5.6), None, 0, 0
 
@@ -270,6 +276,9 @@ def montar(escena, objetos, guion):
     """crea la cámara, hornea una clave por fotograma y devuelve [(plano, primer, último fotograma)]"""
     formato.aplicar(escena)
     s = Sujeto(escena, objetos)
+    if escena.get("radio_libre"):
+        # la cámara más lejana (cierre, giro) no puede salir de la habitación: objetivo más corto
+        s.k_lente = max(0.35, min(1.0, escena["radio_libre"] / (s.encaje(85) * 1.55)))
     vis = _visibilidad(escena)
     datos = bpy.data.cameras.new("cam_planos")
     camara = bpy.data.objects.new("Camara_planos", datos)

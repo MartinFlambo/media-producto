@@ -12,7 +12,8 @@ entorno. `metros_por_unidad` es la escala real del producto (1 unidad = 1 cm →
 tamaño de la mesa, de los objetos de atrezo y de las luces, para que todo esté en proporción.
 Con render.py --entorno NOMBRE se cambia el entorno sin tocar el script.
 
-Entornos: estudio_blanco, estudio_oscuro, marmol, madera. Necesitan los recursos de Poly Haven
+Entornos: estudio_blanco, estudio_oscuro, marmol y madera (de mesa, hasta 20 cm), galeria (peana o suelo) y
+salon (suelo, para productos grandes). Necesitan los recursos de Poly Haven
 (scripts/polyhaven.py). El producto apoya en la superficie a la altura de su punto más bajo.
 
 Funciones útiles por separado: apoyar(objeto, soportes) deja un objeto descansando sobre otros (contacto
@@ -27,7 +28,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-ENTORNOS = ("estudio_blanco", "estudio_oscuro", "marmol", "madera")
+ENTORNOS = ("estudio_blanco", "estudio_oscuro", "marmol", "madera", "galeria", "salon")
 elegido = None          # lo fija render.py con --entorno
 RENDERIZABLES = {"MESH", "CURVE", "FONT", "SURFACE", "META", "VOLUME", "CURVES", "POINTCLOUD", "GREASEPENCIL",
                  "LIGHT", "LIGHT_PROBE"}
@@ -204,7 +205,7 @@ def importar(ctx, nombre, piezas=None):
     return raiz
 
 
-def textura(nombre, metros_lado, mpu, rugosidad=(0.0, 1.0), brillo=1.0, saturacion=1.0, capa=0.0, relieve=1.0):
+def textura(nombre, metros_lado, mpu, rugosidad=(0.0, 1.0), brillo=1.0, saturacion=1.0, capa=0.0, relieve=1.0, tinte=None):
     """material PBR con las fotos de Poly Haven, proyectado a su tamaño real"""
     m = bpy.data.materials.new("ent_" + nombre)
     nt = m.node_tree
@@ -226,7 +227,20 @@ def textura(nombre, metros_lado, mpu, rugosidad=(0.0, 1.0), brillo=1.0, saturaci
     hs = N("ShaderNodeHueSaturation")
     hs.inputs["Value"].default_value, hs.inputs["Saturation"].default_value = brillo, saturacion
     L(img("diff", True).outputs[0], hs.inputs["Color"])
-    L(hs.outputs[0], b.inputs["Base Color"])
+    if tinte:       # pintura: color propio con la variación de la foto, sin su tono
+        bw, mz = N("ShaderNodeRGBToBW"), N("ShaderNodeMix")
+        mz.data_type, mz.blend_type = "RGBA", "MULTIPLY"
+        mz.inputs["Factor"].default_value, mz.inputs["A"].default_value = 1.0, _lin(tinte)
+        L(hs.outputs[0], bw.inputs[0])
+        rng = N("ShaderNodeMapRange"); rng.inputs["To Min"].default_value, rng.inputs["To Max"].default_value = 0.85, 1.05
+        L(bw.outputs[0], rng.inputs["Value"])
+        cr = N("ShaderNodeCombineColor")
+        for k in ("Red", "Green", "Blue"):
+            L(rng.outputs[0], cr.inputs[k])
+        L(cr.outputs[0], mz.inputs["B"])
+        L(mz.outputs["Result"], b.inputs["Base Color"])
+    else:
+        L(hs.outputs[0], b.inputs["Base Color"])
     mr = N("ShaderNodeMapRange")
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = rugosidad
     L(img("rough", False).outputs[0], mr.inputs["Value"])
@@ -616,7 +630,148 @@ def madera(ctx):
     return {"tinta": "FFFFFF", "acento": "E8B46A"}
 
 
-CONSTRUCTORES = {f.__name__: f for f in (estudio_blanco, estudio_oscuro, marmol, madera)}
+def _sin_reverso(m):
+    """paredes y techo: desde fuera (si la cámara saliera) no se ven"""
+    nt = m.node_tree
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    orig = out.inputs["Surface"].links[0].from_socket
+    geo, lp = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeLightPath")
+    y = nt.nodes.new("ShaderNodeMath"); y.operation = "MULTIPLY"
+    nt.links.new(geo.outputs["Backfacing"], y.inputs[0]); nt.links.new(lp.outputs["Is Camera Ray"], y.inputs[1])
+    tr, mz = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(y.outputs[0], mz.inputs[0]); nt.links.new(orig, mz.inputs[1]); nt.links.new(tr.outputs[0], mz.inputs[2])
+    nt.links.new(mz.outputs[0], out.inputs["Surface"])
+    m.use_backface_culling = True
+    return m
+
+
+def _plano(ctx, nombre, esquinas, mat):
+    me = bpy.data.meshes.new(nombre)
+    me.from_pydata([ctx.m(1) * Vector(e) for e in esquinas], [], [list(range(len(esquinas)))])
+    me.materials.append(mat)
+    o = ctx.enlazar(bpy.data.objects.new(nombre, me))
+    return o
+
+
+def habitacion(ctx, ancho_m, fondo_m, alto_m, suelo_z, mat_suelo, mat_pared, ventana=(2.4, 0.45, 3.0)):
+    """habitación real alrededor del producto (centrado), con un ventanal en la pared izquierda.
+    ventana = (ancho, alto del alféizar, alto del dintel) en metros. Devuelve (suelo, centro de la ventana)."""
+    W, F, H = ancho_m / 2, fondo_m / 2, alto_m
+    cx, cy = ctx.centro.x * ctx.mpu, ctx.centro.y * ctx.mpu
+    z0 = suelo_z * ctx.mpu
+    P = lambda x, y, z: (cx + x, cy + y, z0 + z)
+    suelo = _plano(ctx, "ent_suelo", [P(-W, -F, 0), P(W, -F, 0), P(W, F, 0), P(-W, F, 0)], mat_suelo)
+    pared = _sin_reverso(mat_pared)
+    _plano(ctx, "ent_techo", [P(-W, -F, H), P(-W, F, H), P(W, F, H), P(W, -F, H)], pared)
+    _plano(ctx, "ent_pared_fondo", [P(-W, F, 0), P(W, F, 0), P(W, F, H), P(-W, F, H)], pared)
+    _plano(ctx, "ent_pared_frente", [P(W, -F, 0), P(-W, -F, 0), P(-W, -F, H), P(W, -F, H)], pared)
+    _plano(ctx, "ent_pared_der", [P(W, F, 0), P(W, -F, 0), P(W, -F, H), P(W, F, H)], pared)
+    a, z1, z2 = ventana[0] / 2, ventana[1], ventana[2]
+    for nombre, (ya, yb, za, zb) in (("abajo", (-F, F, 0, z1)), ("arriba", (-F, F, z2, H)),
+                                     ("delante", (-F, -a, z1, z2)), ("detras", (a, F, z1, z2))):
+        _plano(ctx, "ent_pared_izq_" + nombre, [P(-W, ya, za), P(-W, yb, za), P(-W, yb, zb), P(-W, ya, zb)], pared)
+    marco = material("marco_ventana", "2A2A2C", rugoso=0.4, metal=0.6)
+    def barra(nombre, centro, tam):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=tam, verts=bm.verts)
+        me = bpy.data.meshes.new(nombre); bm.to_mesh(me); bm.free(); me.materials.append(marco)
+        o = ctx.enlazar(bpy.data.objects.new(nombre, me)); o.location = Vector(P(*centro)) / ctx.mpu
+        o.scale = (1 / ctx.mpu,) * 3
+    for i, y in enumerate((-a / 3, a / 3)):                          # parteluces: dibujan la sombra de la ventana
+        barra("ent_parteluz%d" % i, (-W, y, (z1 + z2) / 2), (0.06, 0.05, z2 - z1))
+    barra("ent_travesano", (-W, 0, z1 + (z2 - z1) * 0.62), (0.06, 2 * a, 0.05))
+    hueco = Vector(P(-W, 0, (z1 + z2) / 2)) / ctx.mpu
+    ctx.pared_fondo = (cy + F) / ctx.mpu
+    ctx.sc["radio_libre"] = (min(W, F) - 0.45) / ctx.mpu            # para que planos.py no saque la cámara
+    return suelo, hueco
+
+
+def peana(ctx, alto_m=0.9, color="F1EFEA"):
+    """pedestal de exposición bajo el producto (alturas habituales 0,6-1 m; tablero 38-55 cm)"""
+    lado = max(0.38, ctx.r * ctx.mpu * 2 * 1.25)
+    m = material("peana", color, rugoso=0.55)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=(ctx.m(lado), ctx.m(lado), ctx.m(alto_m)), verts=bm.verts)
+    me = bpy.data.meshes.new("peana"); bm.to_mesh(me); bm.free(); me.materials.append(m)
+    o = ctx.enlazar(bpy.data.objects.new("ent_peana", me))
+    o.location = (ctx.centro.x, ctx.centro.y, ctx.suelo - ctx.m(alto_m) / 2)
+    bv = o.modifiers.new("canto", "BEVEL"); bv.width, bv.segments = ctx.m(0.004), 3
+    return o, ctx.suelo - ctx.m(alto_m)
+
+
+def _luz_de_ventana(ctx, hueco, elevacion, irradiancia, color=(1.0, 0.95, 0.88)):
+    """sol que entra por la ventana y cae cerca del producto, más un relleno de cielo desde la ventana"""
+    hacia = hueco - ctx.centro
+    hacia.z = 0
+    hacia.normalize()
+    d = hacia * math.cos(math.radians(elevacion)) + Vector((0, 0, math.sin(math.radians(elevacion))))
+    sol(ctx, d, irradiancia, 1.5, color)
+    l = bpy.data.lights.new("cielo_ventana", "AREA")
+    l.shape, l.size, l.size_y = "RECTANGLE", ctx.m(2.2), ctx.m(2.4)
+    dist = (hueco - ctx.centro).length
+    l.energy, l.color = 2.4 * math.pi * dist * dist, (0.95, 0.97, 1.0)
+    o = ctx.enlazar(bpy.data.objects.new("cielo_ventana", l))
+    o.location = hueco + Vector((ctx.m(0.05), 0, 0))
+    o.rotation_euler = (ctx.centro - o.location).to_track_quat("-Z", "Y").to_euler()
+    o.visible_glossy = False
+
+
+def contra_pared(ctx, raiz, x_m, soportes, giro=0.0, hueco_m=0.02):
+    """los muebles van contra la pared del fondo, no en mitad de la sala"""
+    raiz.rotation_euler.z += math.radians(giro)
+    ctx.sc.view_layers[0].update()
+    p = _vertices(_mallas(raiz))
+    raiz.location.x += ctx.centro.x + ctx.m(x_m) - (p[:, 0].min() + p[:, 0].max()) / 2
+    raiz.location.y += ctx.pared_fondo - ctx.m(hueco_m) - p[:, 1].max()
+    apoyar(raiz, soportes, ctx.sc)
+    ctx.atrezo.append(raiz)
+    ctx.soportes[raiz] = soportes
+    return raiz
+
+
+def galeria(ctx):
+    """sala de exposición: hormigón pulido, paredes blancas, ventanal con sol; el producto sobre una peana
+    (o en el suelo si es grande), una planta grande y una segunda peana más baja con un jarrón"""
+    grande = ctx.S * ctx.mpu > 0.6
+    if grande:
+        base, suelo_z = None, ctx.suelo
+    else:
+        base, suelo_z = peana(ctx, 0.9)
+    suelo, hueco = habitacion(ctx, 7.0, 7.0, 3.6, suelo_z,
+                              textura("smooth_concrete_floor", 2.0, ctx.mpu, rugosidad=(0.18, 0.5), relieve=0.5, tinte="BDB8B0"),
+                              textura("white_plaster_02", 1.0, ctx.mpu, rugosidad=(0.7, 0.95), relieve=0.4, tinte="F1ECE4"))
+    mundo(ctx, "kloofendal_48d_partly_cloudy_puresky", 1.0, visible=True)
+    _luz_de_ventana(ctx, hueco, 22, 4.5)   # bajo para que el sol entre por el hueco y llegue al producto
+    caja_luz(ctx, "rebote", 20, 70, 6.0, 6.0, 6.0, 1.1, (1.0, 0.95, 0.88), reflejo=False)
+    ocupados = [(ctx.centro.xy.copy(), ctx.r + (ctx.m(0.3) if base else 0))]
+    alrededor(ctx, importar(ctx, "potted_plant_02"), 140, 0.9, [suelo], ocupados, giro=30)
+    if base:
+        segunda = bpy.data.objects.new("Atrezo_peana_baja", None); ctx.enlazar(segunda)
+        p2, _ = peana(ctx, 0.55)
+        p2.parent = segunda
+        segunda.location.z = suelo_z - (ctx.suelo - ctx.m(0.55))
+        jarron = importar(ctx, "ceramic_vase_02")
+        alrededor(ctx, segunda, 38, 0.75, [suelo], ocupados)
+        _encima(ctx, jarron, [segunda])
+        _agrupar(segunda, [jarron])
+    return {"tinta": "141414", "acento": "C2873A"}
+
+
+def salon(ctx):
+    """salón con suelo de espiga y luz de ventana, para productos grandes que van en el suelo (muebles, bicis...)"""
+    suelo, hueco = habitacion(ctx, 6.0, 5.4, 2.8, ctx.suelo,
+                              textura("herringbone_parquet", 2.0, ctx.mpu, rugosidad=(0.3, 0.6), relieve=0.6),
+                              textura("white_plaster_02", 1.0, ctx.mpu, rugosidad=(0.7, 0.95), relieve=0.4, tinte="E8E1D6"),
+                              ventana=(2.2, 0.5, 2.4))
+    mundo(ctx, "kloofendal_48d_partly_cloudy_puresky", 1.0, visible=True)
+    _luz_de_ventana(ctx, hueco, 24, 4.0, (1.0, 0.92, 0.8))
+    caja_luz(ctx, "rebote", 20, 70, 5.0, 5.0, 5.0, 0.5, (1.0, 0.96, 0.9), reflejo=False)
+    ocupados = [(ctx.centro.xy.copy(), ctx.r)]
+    alrededor(ctx, importar(ctx, "potted_plant_02"), 150, 0.5, [suelo], ocupados, giro=40)
+    contra_pared(ctx, importar(ctx, "wooden_display_shelves_01"), 1.35, [suelo], giro=90)
+    return {"tinta": "FFFFFF", "acento": "E8B46A"}
+
+
+CONSTRUCTORES = {f.__name__: f for f in (estudio_blanco, estudio_oscuro, marmol, madera, galeria, salon)}
 
 
 # ------------------------------------------------------------------ montaje
@@ -691,9 +846,9 @@ def montar(escena, piezas, nombre=None, metros_por_unidad=0.01):
     limpiar(escena, piezas)
     ctx = Ctx(escena, piezas, metros_por_unidad)
     if nombre in DE_MESA and ctx.S * metros_por_unidad > MESA_MAXIMO:
-        print("AVISO entorno %s es de mesa y el producto mide %.0f cm: se usa estudio_blanco"
+        print("AVISO entorno %s es de mesa y el producto mide %.0f cm: se usa galeria"
               % (nombre, ctx.S * metros_por_unidad * 100))
-        nombre = "estudio_blanco"
+        nombre = "galeria"
     info = CONSTRUCTORES[nombre](ctx)
     sonda(ctx)
     calidad(escena, ctx)
