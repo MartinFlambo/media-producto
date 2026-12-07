@@ -15,6 +15,8 @@ El frente del producto mira hacia -Y. `punto` es relativo a la caja: (x de -0.5 
 detrás, z de 0 abajo a 1 arriba). Entre un plano y otro hay corte, salvo que el plano diga "entrada": "negro", "blanco" (fundido a través
 de ese color) o "barrido" (latigazo con desenfoque horizontal). Las transiciones las pinta post.py.
 
+"deja": "arriba" en un plano con texto: en cuadrado y vertical aparta el producto para que no se pisen.
+
 Opciones comunes: acimut (grados; 0 = de frente, + hacia la derecha), altura (grados sobre la horizontal),
 distancia (multiplicador del encuadre que encaja el producto), lente (mm), diafragma (más bajo, más desenfoque).
 """
@@ -22,6 +24,8 @@ import math
 
 import bpy
 from mathutils import Vector
+
+import formato
 
 
 def _suave(t):
@@ -45,6 +49,8 @@ class Sujeto:
         lado = max(r.resolution_x, r.resolution_y)
         self.sensor_x = 36.0 * r.resolution_x / lado
         self.sensor_y = 36.0 * r.resolution_y / lado
+        self.estrecho = formato.estrecho(escena)
+        self.vertical = r.resolution_y > r.resolution_x * 1.5
 
     def punto(self, rel):
         x, y, z = rel
@@ -121,8 +127,14 @@ def cierre(s, t, o):
     """se aleja y deja el producto a un lado para el texto (hueco: derecha, izquierda, arriba o abajo)"""
     e = _suave(min(1.0, t / 0.7)); lente = o.get("lente", 85)
     d = s.encaje(lente) * o.get("distancia", 1.3) * _mezcla(0.9, 1.0, e)
-    pos = _orbita(s.centro, d, o.get("acimut", 0) + _mezcla(-8, 2, e), o.get("altura", 8))
     hueco = o.get("hueco", "derecha")
+    if s.estrecho and hueco in ("derecha", "izquierda"):
+        # sin sitio a los lados: texto arriba y abajo, y el producto más pequeño en medio
+        alto_max = 0.30 if s.vertical else 0.43
+        d = max(d, s.alto * lente / (s.sensor_y * alto_max))
+        pos = _orbita(s.centro, d, o.get("acimut", 0) + _mezcla(-8, 2, e), o.get("altura", 8))
+        return pos, s.centro, lente, o.get("diafragma", 0.3), None, 0, (-0.09 if s.vertical else 0.04) * e
+    pos = _orbita(s.centro, d, o.get("acimut", 0) + _mezcla(-8, 2, e), o.get("altura", 8))
     dx = {"derecha": 0.17, "izquierda": -0.17}.get(hueco, 0.0) * e
     dy = {"abajo": -0.14, "arriba": 0.14}.get(hueco, 0.0) * e
     return pos, s.centro, lente, o.get("diafragma", 0.3), None, dx, dy
@@ -202,6 +214,7 @@ def _transiciones(escena, tramos, guion, fps):
 
 def montar(escena, objetos, guion):
     """crea la cámara, hornea una clave por fotograma y devuelve [(plano, primer, último fotograma)]"""
+    formato.aplicar(escena)
     s = Sujeto(escena, objetos)
     datos = bpy.data.cameras.new("cam_planos")
     camara = bpy.data.objects.new("Camara_planos", datos)
@@ -216,6 +229,15 @@ def montar(escena, objetos, guion):
         n = max(2, round(segundos * fps))
         for i in range(n):
             pos, mira, lente, diafragma, dist, dx, dy = plano(s, i / (n - 1), opciones)
+            if s.estrecho and opciones.get("deja") == "arriba":
+                # en cuadrado y vertical el texto va encima: producto más pequeño y más abajo
+                alto_max = 0.30 if s.vertical else 0.46
+                minima = s.alto * lente / (s.sensor_y * alto_max)
+                actual = (pos - mira).length
+                if actual < minima:
+                    pos = mira + (pos - mira) * (minima / actual)
+                    dist = None
+                dy += 0.0 if s.vertical else 0.13
             camara.location = pos
             giro_ = (mira - pos).to_track_quat("-Z", "Y")
             camara.rotation_euler = giro_.to_euler("XYZ", anterior) if anterior else giro_.to_euler("XYZ")

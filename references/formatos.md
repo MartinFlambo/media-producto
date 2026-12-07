@@ -12,6 +12,6 @@ Medidas habituales; confirmar las de la plataforma si es para una campaña de pa
 | Animación al hacer scroll | Secuencia de imágenes | 1600×900 | 60-150 fotogramas en WebP |
 | Ficha de tienda | Fotos | 2000×2000 | Fondo blanco o transparente; frontal, 3/4, detalle |
 
-Un vertical no es un recorte del horizontal: se reencuadra la cámara.
+Un vertical no es un recorte del horizontal: se reencuadra la cámara. `--formato` lo hace con los scripts que usan `planos.py`.
 
-Pendiente en `scripts/render.py`: elegir formato, fondo transparente y exportar WebM/WebP.
+Pendiente en `scripts/render.py`: fondo transparente, fotos de tienda a 2000×2000 y exportar WebM/WebP.

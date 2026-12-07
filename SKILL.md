@@ -71,6 +71,12 @@ Todo texto sobre el vídeo va con `scripts/texto.py` (no como objetos 3D de la e
 
 Criterio: una sola idea por plano, pocas palabras, al menos 1,5 s en pantalla, `tinta` clara sobre fondo oscuro y al revés. Comprobar que el rótulo señala una pieza visible en ese plano.
 
+## Formatos
+Con `--formato`, el mismo guion sale en 16:9, 9:16, 4:5 o 1:1: la cámara se reencuadra, los textos cambian de sitio y de zona segura. Solo con scripts que usan `planos.py`.
+- En los planos con texto, añadir `"deja": "arriba"` para que en cuadrado y vertical el producto no se pise.
+- Mirar un fotograma de cada plano en cada formato antes de producir: el decorado pensado para horizontal puede quedar corto o vacío.
+- Cada formato es un render completo; decir el tiempo total antes de lanzarlos, y de uno en uno.
+
 ## Renders sin sustos
 - Probar cada cambio con fotogramas sueltos; el vídeo completo solo cuando gusten.
 - Un único render a la vez: dos a la vez pueden colgar el equipo. Antes de uno largo, avisar para que el usuario guarde su trabajo.
@@ -81,7 +87,7 @@ Criterio: una sola idea por plano, pocas palabras, al menos 1,5 s en pantalla, `
 ## Cómo escribir el script del producto
 Un solo script, ordenado en bloques: geometría y cámara (pasada 1), materiales (pasada 2), luces, mundo y efectos (pasada 3). En cada pasada se añade su bloque sin rehacer los anteriores.
 ```
-blender -b --factory-startup -P <skill>/scripts/render.py -- productos/<nombre>/<nombre>.py <Escena> [--boceto|--previa] [--fotograma N]
+blender -b --factory-startup -P <skill>/scripts/render.py -- productos/<nombre>/<nombre>.py <Escena> [--boceto|--previa] [--fotograma N] [--formato horizontal|vertical|retrato|cuadrado]
 ```
 Es reanudable: si se corta, repetir la orden. Si cambia el script, empieza de cero.
 
@@ -95,6 +101,7 @@ Si el usuario pide cambiar algo de una pasada anterior, hacerlo y volver a ense�
 | `scripts/render.py` | Render reanudable: boceto, vista previa, fotograma suelto y vídeo |
 | `scripts/planos.py` | Biblioteca de planos de cámara |
 | `scripts/texto.py` | Rótulos y zonas seguras |
+| `scripts/formato.py` | Tamaños de cada formato |
 | `scripts/post.py` | Grano, viñeteado y aberración (lo llama `render.py`) |
 | `scripts/polyhaven.py` | Descarga HDRI y texturas libres a `recursos/` |
 | `assets/ficha-producto.md` | Ficha en blanco de cada producto |

@@ -16,6 +16,8 @@ import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
+import formato
+
 # márgenes (arriba, abajo, izquierda, derecha) en fracción del vídeo.
 # reels: el 35 % inferior lo pide Meta; el resto de márgenes es criterio propio (ver references/montajes.md)
 ZONAS = {
@@ -34,6 +36,8 @@ def _lin(h):
 class Rotulos:
     def __init__(self, escena, red=None, tinta="FFFFFF", acento="E8A24A", fuente=None):
         self.escena = escena
+        formato.aplicar(escena)
+        red = formato.red(red)
         r = escena.render
         self.W, self.H = r.resolution_x, r.resolution_y
         self.red = red or ("reels" if self.H > self.W * 1.5 else "web")
@@ -41,6 +45,7 @@ class Rotulos:
         self.x0, self.x1 = -self.W / 2 + i * self.W, self.W / 2 - d * self.W
         self.y0, self.y1 = -self.H / 2 + b * self.H, self.H / 2 - a * self.H
         self.u = min(self.W, self.H)              # unidad de tamaño: el lado corto
+        self.estrecho = formato.estrecho(escena)
         self.tinta, self.acento = tinta, acento
         self.fuente = bpy.data.fonts.load(fuente) if fuente else None
         self.cajas = []                           # (nombre, x0, y0, x1, y1) para comprobar
@@ -138,6 +143,8 @@ class Rotulos:
 
     # ---------- composiciones ----------
     def titulo(self, texto, subtitulo=None, desde=1, hasta=60, zona="abajo"):
+        if self.estrecho and zona in ("izquierda", "derecha"):
+            zona = "arriba"
         u, ancho = self.u, self._ancho_zona(zona)
         alto = u * (0.19 if subtitulo else 0.10)
         x, y = self._ancla(zona, ancho, alto)
@@ -153,7 +160,11 @@ class Rotulos:
             self._texto(subtitulo, u * 0.036, x, arriba - u * 0.155, desde + 14, hasta, ancho_max=ancho, espacio=1.1)
 
     def lista(self, elementos, desde=1, hasta=90, zona="izquierda", cada=12):
+        if self.estrecho and zona in ("izquierda", "derecha"):
+            zona = "arriba"
         u, ancho = self.u, self._ancho_zona(zona)
+        if zona in ("arriba", "abajo"):
+            ancho = u * 0.55
         paso = u * 0.085
         alto = paso * len(elementos)
         x, y = self._ancla(zona, ancho, alto)
