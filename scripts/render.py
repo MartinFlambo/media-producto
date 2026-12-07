@@ -39,7 +39,7 @@ nombre = os.path.splitext(os.path.basename(ruta))[0]
 # la versión cambia si cambia cualquier script del producto o la biblioteca de planos
 huella = hashlib.sha1()
 fuentes = [ruta] + sorted(os.path.join(_dir, n) for n in os.listdir(_dir) if n.endswith(".py"))
-fuentes.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "planos.py"))
+fuentes += [os.path.join(os.path.dirname(os.path.abspath(__file__)), n) for n in ("planos.py", "texto.py", "post.py")]
 for fuente in fuentes:
     with open(fuente, "rb") as f:
         huella.update(f.read())
@@ -111,6 +111,7 @@ pendientes = [n for n in fotogramas if not os.path.exists(png(n)) and (a.hasta i
 print(f"CARPETA {carpeta}")
 print(f"PENDIENTES {len(pendientes)} de {len(fotogramas)}")
 
+rot = bpy.data.scenes.get(sc.get("rotulos", ""))
 inicio = time.time()
 for i, n in enumerate(pendientes, 1):
     sc.frame_set(n)
@@ -119,6 +120,12 @@ for i, n in enumerate(pendientes, 1):
     sc.render.filepath = parcial
     bpy.ops.render.render(write_still=True, scene=sc.name)
     post.aplicar(parcial, sc, n, solo_montaje=a.boceto)
+    if rot:
+        rot.frame_set(n)
+        rot.render.resolution_percentage = sc.render.resolution_percentage
+        rot.render.filepath = os.path.join(carpeta, "rotulos.png")
+        bpy.ops.render.render(write_still=True, scene=rot.name)
+        post.superponer(parcial, rot.render.filepath)
     os.replace(parcial, png(n))
     media = (time.time() - inicio) / i
     quedan = media * (len(pendientes) - i) / 60

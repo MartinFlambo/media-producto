@@ -50,6 +50,7 @@ Los planos de menos de 1,2 s no se leen; más de 3 s sin cambio aburre. [Criteri
 - No hay fundido encadenado entre planos.
 
 ## Antes de entregar
+- Texto con `scripts/texto.py` y `red` correcta; en Reels respeta el 35 % inferior [F3]. Los márgenes superior y laterales son [Criterio].
 - El `giro` completo exige la parte trasera acabada.
 - Texto: pocas palabras, tamaño legible en móvil y fuera de las zonas de interfaz. Amazon limita títulos a 3 palabras o 15 caracteres [F4].
 

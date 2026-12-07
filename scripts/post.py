@@ -18,6 +18,29 @@ def _escalar(canal, k):
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
+def _leer(ruta):
+    img = bpy.data.images.load(ruta, check_existing=False)
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    return img, px.reshape(h, w, 4)
+
+
+def superponer(ruta, capa):
+    """pega la capa de rótulos (PNG con transparencia) sobre el fotograma"""
+    sobre, c = _leer(capa)
+    bpy.data.images.remove(sobre)
+    alfa = c[..., 3:4]
+    if not alfa.any():
+        return
+    img, px = _leer(ruta)
+    px[..., :3] = px[..., :3] * (1 - alfa) + c[..., :3] * alfa
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw, img.file_format = ruta, "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+
+
 def aplicar(ruta, escena, fotograma, solo_montaje=False):
     """solo_montaje: aplica únicamente las transiciones (para el boceto)"""
     grano = 0.0 if solo_montaje else escena.get("post_grano", 0.0)

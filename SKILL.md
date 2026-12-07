@@ -59,6 +59,18 @@ Transiciones con `"entrada"`: `corte`, `barrido`, `negro`, `blanco`.
 
 Duración orientativa: 1,5-2,5 s por plano; 4 a 6 planos en 10-12 s. Con planos cercanos, revisar que no aparezcan reflejos de luces o huecos de decorado que antes no se veían. El guion va en un script del producto (`import planos`), como indica la cabecera de `scripts/planos.py`.
 
+## Textos
+Todo texto sobre el vídeo va con `scripts/texto.py` (no como objetos 3D de la escena): se coloca en las zonas seguras de la red, no se desenfoca ni cambia con la cámara, y `comprobar()` avisa si algo se sale. Llamarlo después de montar la cámara. Uso en la cabecera del script.
+
+| Pieza | Para qué |
+|---|---|
+| `titulo` | Nombre y lema, con línea de acento |
+| `lista` | Características que aparecen una a una |
+| `rotulo` | Señalar una pieza; la línea la sigue al moverse la cámara |
+| `accion` | Llamada a la acción final (recomendada por las plataformas, ver `references/montajes.md`) |
+
+Criterio: una sola idea por plano, pocas palabras, al menos 1,5 s en pantalla, `tinta` clara sobre fondo oscuro y al revés. Comprobar que el rótulo señala una pieza visible en ese plano.
+
 ## Renders sin sustos
 - Probar cada cambio con fotogramas sueltos; el vídeo completo solo cuando gusten.
 - Un único render a la vez: dos a la vez pueden colgar el equipo. Antes de uno largo, avisar para que el usuario guarde su trabajo.
@@ -82,6 +94,7 @@ Si el usuario pide cambiar algo de una pasada anterior, hacerlo y volver a ense�
 |---|---|
 | `scripts/render.py` | Render reanudable: boceto, vista previa, fotograma suelto y vídeo |
 | `scripts/planos.py` | Biblioteca de planos de cámara |
+| `scripts/texto.py` | Rótulos y zonas seguras |
 | `scripts/post.py` | Grano, viñeteado y aberración (lo llama `render.py`) |
 | `scripts/polyhaven.py` | Descarga HDRI y texturas libres a `recursos/` |
 | `assets/ficha-producto.md` | Ficha en blanco de cada producto |
